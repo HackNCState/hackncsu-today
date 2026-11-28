@@ -1,7 +1,6 @@
 from datetime import datetime, timezone, timedelta
 import html
 import logging
-import uuid
 
 from firebase_functions import https_fn, options
 from firebase_admin import firestore, auth, storage
