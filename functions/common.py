@@ -1,5 +1,4 @@
 from firebase_functions.params import SecretParam
-from datetime import datetime
 import logging
 import requests
 from firebase_functions import https_fn

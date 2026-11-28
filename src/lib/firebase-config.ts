@@ -8,6 +8,7 @@ import { connectStorageEmulator, getStorage } from "firebase/storage";
 const firebaseConfig = {
 	apiKey: "AIzaSyDw7jjs3fAbi6pxiOO4_omWefLTAjf72lw",
 	authDomain: "hackncsu-today.firebaseapp.com",
+	// authDomain: "portal.hackncstate.org",
 	projectId: "hackncsu-today",
 	storageBucket: "hackncsu-today.firebasestorage.app",
 	messagingSenderId: "638064491024",

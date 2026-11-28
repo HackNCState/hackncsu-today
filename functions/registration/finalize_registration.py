@@ -8,7 +8,7 @@ from typing import Any
 from registration.common import require_post_json, api_error_response, verify_bearer_token, delete_pending_resume_best_effort, serialize_registration_record
 from pydantic import ValidationError
 
-from functions.common import (
+from common import (
     SENDGRID_API_KEY,
     send_email,
     ApiError,
@@ -18,7 +18,7 @@ from registration.common import (
     json_response,
     APP_BASE_URL,
 )
-from schemas import FinalizeRegistrationRequest
+from registration.schemas import FinalizeRegistrationRequest
 
 
 @https_fn.on_request(

@@ -8,7 +8,7 @@ from typing import Any
 from registration.common import require_post_json, api_error_response
 from pydantic import ValidationError
 
-from functions.common import (
+from common import (
     SENDGRID_API_KEY,
     TURNSTILE_SECRET_KEY,
     get_client_ip,
@@ -24,7 +24,7 @@ from registration.common import (
     decode_resume_pdf,
     PENDING_TTL_HOURS,
 )
-from schemas import SubmitPendingRequest
+from registration.schemas import SubmitPendingRequest
 
 GENERIC_SENT_MESSAGE = (
     "Check your inbox for an email with your confirmation or registration link. "

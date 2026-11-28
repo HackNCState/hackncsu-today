@@ -6,7 +6,7 @@ from registration.common import (
     serialize_registration_record,
 )
 
-from functions.common import ApiError
+from common import ApiError
 from registration.common import json_response
 
 

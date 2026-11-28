@@ -41,13 +41,48 @@
     "indexes": "firestore.indexes.json"
   },
   "hosting": {
-    "public": "dist",
+    "public": "hosting-placeholder",
     "ignore": [
       "firebase.json",
       "**/.*",
       "**/node_modules/**"
     ],
     "rewrites": [
+      {
+        "source": "/api/submitPendingRegistration",
+        "function": {
+          "functionId": "submitPendingRegistration",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/api/finalizeRegistration",
+        "function": {
+          "functionId": "finalizeRegistration",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/api/requestEditLink",
+        "function": {
+          "functionId": "requestEditLink",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/api/getRegistration",
+        "function": {
+          "functionId": "getRegistration",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/api/updateRegistration",
+        "function": {
+          "functionId": "updateRegistration",
+          "region": "us-central1"
+        }
+      },
       {
         "source": "**",
         "destination": "/index.html"

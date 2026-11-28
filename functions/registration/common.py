@@ -7,15 +7,23 @@ from typing import Any
 from firebase_functions import https_fn
 from firebase_admin import firestore, auth, storage
 from firebase_functions.params import StringParam
-from functions.common import ApiError
+from common import ApiError
 
 APP_BASE_URL = StringParam(
     "LANDING_PAGE_URL",
     default="https://hackncstate.org",
     description="Base URL of the landing page, used for constructing links in emails and redirects.",
 )  # http://localhost:4321 during testing
-OPENS_AT = datetime.fromisoformat("2026-12-01T00:00:00-05:00")
-CLOSES_AT = datetime.fromisoformat("2027-02-01T00:00:00-05:00")
+OPENS_AT = StringParam(
+    "OPENS_AT",
+    default="2026-12-01T00:00:00-05:00",
+    description="The datetime when registration opens.",
+)
+CLOSES_AT = StringParam(
+    "CLOSES_AT",
+    default="2027-02-01T00:00:00-05:00",
+    description="The datetime when registration closes.",
+)
 MAX_RESUME_BYTES = 5 * 1024 * 1024
 PENDING_TTL_HOURS = 24
 
@@ -63,13 +71,13 @@ def decode_resume_pdf(b64_data: str) -> bytes:
 
 def assert_registration_open(now: datetime | None = None) -> None:
     current = now or datetime.now(timezone.utc)
-    if current < OPENS_AT:
+    if current < datetime.fromisoformat(OPENS_AT.value):
         raise ApiError(
             403,
             "Registration for Hack_NCState 2027 has not opened yet.",
             code="registration_not_open",
         )
-    if current >= CLOSES_AT:
+    if current >= datetime.fromisoformat(CLOSES_AT.value):
         raise ApiError(
             403,
             "Registration for Hack_NCState 2027 is closed.",

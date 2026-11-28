@@ -1,0 +1,12 @@
+{
+  "include": ["functions"],
+  "exclude": ["functions/venv", "**/__pycache__"],
+  "venvPath": "functions",
+  "venv": "venv",
+  "executionEnvironments": [
+    {
+      "root": "functions",
+      "extraPaths": ["functions"]
+    }
+  ]
+}

@@ -15,17 +15,14 @@ from registration.common import (
 )
 from pydantic import ValidationError
 
-from functions.common import (
-    SENDGRID_API_KEY,
-    send_email,
+from common import (
     ApiError,
 )
 from registration.common import (
     assert_registration_open,
     json_response,
-    APP_BASE_URL,
 )
-from schemas import RegistrationSubmission, LOCKED_REGISTRATION_FIELDS, EDITABLE_REGISTRATION_FIELDS
+from registration.schemas import RegistrationSubmission, LOCKED_REGISTRATION_FIELDS, EDITABLE_REGISTRATION_FIELDS
 
 @https_fn.on_request(
     cors=options.CorsOptions(

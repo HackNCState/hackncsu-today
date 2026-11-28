@@ -2,7 +2,7 @@ import html
 
 from firebase_functions import https_fn, options
 from firebase_admin import auth
-from functions.common import (
+from common import (
     SENDGRID_API_KEY,
     TURNSTILE_SECRET_KEY,
     verify_turnstile,
