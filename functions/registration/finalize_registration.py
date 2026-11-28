@@ -19,7 +19,7 @@ from registration.common import (
     json_response,
     APP_BASE_URL,
 )
-from schemas import SubmitPendingPayload, FinalizeRegistrationRequest
+from schemas import FinalizeRegistrationRequest
 
 
 @https_fn.on_request(

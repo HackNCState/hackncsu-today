@@ -108,7 +108,7 @@ def submitPendingRegistration(req: https_fn.Request) -> https_fn.Response: # typ
             blob = storage.bucket().blob(resume_path)
             blob.upload_from_string(pdf_bytes, content_type="application/pdf")
 
-        reg_data["resumePath"] = resume_path # TODO: on registration complete, move the resume to the final storage location and update the path accordingly
+        reg_data["resumePath"] = resume_path 
 
         # write pending registration to firestore and send confirmation email
         
@@ -160,12 +160,3 @@ def submitPendingRegistration(req: https_fn.Request) -> https_fn.Response: # typ
 
     except Exception as exc:
         return api_error_response(exc)
-
-@https_fn.on_call(secrets=[SENDGRID_API_KEY, TURNSTILE_SECRET_KEY])
-def request_edit_link(request: https_fn.CallableRequest) -> dict[str, Any]:
-    pass
-
-
-@https_fn.on_call()
-def update_registration(request: https_fn.CallableRequest) -> dict[str, Any]:
-    pass
