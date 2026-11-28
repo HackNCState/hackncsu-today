@@ -1,6 +1,6 @@
 import re
 from datetime import datetime, timedelta, timezone
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 
@@ -78,9 +78,7 @@ class RegistrationSubmission(BaseModel):
     majorOther: str = Field(default="", max_length=150)
 
     tshirtSize: TShirtSize
-    dietaryRestrictions: list[DietaryRestriction] = Field(
-        default_factory=list
-    )
+    dietaryRestrictions: list[DietaryRestriction] = Field(default_factory=list)
     dietaryOther: str = Field(default="", max_length=200)
     foodAllergies: list[FoodAllergy] = Field(default_factory=list)
     foodAllergiesOther: str = Field(default="", max_length=200)
@@ -135,11 +133,12 @@ class RegistrationSubmission(BaseModel):
         return self
 
 
-class SubmitPendingPayload(BaseModel):
+class SubmitPendingRequest(BaseModel):
     turnstileToken: str = Field(min_length=1)
     registration: RegistrationSubmission
     resumePdfBase64: str | None = None
 
+    # probably should add validators one day. but that day is not today..
 
 class FinalizeRegistrationRequest(BaseModel):
     pendingId: str
@@ -150,4 +149,24 @@ class FinalizeRegistrationRequest(BaseModel):
         cleaned = v.strip()
         if not cleaned:
             raise ValueError("Missing registration reference.")
+        return cleaned
+
+
+class RequestEditLinkRequest(BaseModel):
+    email: EmailStr
+    turnstileToken: str
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalize_email(cls, v: Any) -> str:
+        if not isinstance(v, str):
+            raise ValueError("Please enter a valid email address.")
+        return v.strip().lower()
+
+    @field_validator("turnstileToken")
+    @classmethod
+    def validate_turnstile_token(cls, v: str) -> str:
+        cleaned = v.strip()
+        if not cleaned:
+            raise ValueError("Please complete the verification check.")
         return cleaned

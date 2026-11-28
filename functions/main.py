@@ -21,3 +21,4 @@ from firestore.schedule import *
 from firestore.event import *
 from registration.submit_pending import *
 from registration.finalize_registration import *
+from registration.request_edit import *

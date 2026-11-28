@@ -21,15 +21,20 @@ from registration.common import (
     json_response,
     is_already_registered,
     APP_BASE_URL,
-    GENERIC_SENT_MESSAGE,
     decode_resume_pdf,
     PENDING_TTL_HOURS,
 )
-from schemas import SubmitPendingPayload
+from schemas import SubmitPendingRequest
 
-def validate_registration_data(data: dict[str, Any]) -> SubmitPendingPayload:
+GENERIC_SENT_MESSAGE = (
+    "Check your inbox for an email with your confirmation or registration link. "
+    "If you don't see it within a couple minutes, check your spam folder."
+)
+
+
+def validate_registration_data(data: dict[str, Any]) -> SubmitPendingRequest:
     try:
-        return SubmitPendingPayload.model_validate(data)
+        return SubmitPendingRequest.model_validate(data)
     except ValidationError as exc:
         field_errors = {}
         for err in exc.errors():
@@ -41,6 +46,7 @@ def validate_registration_data(data: dict[str, Any]) -> SubmitPendingPayload:
         )
         raise ApiError(400, first_msg, field_errors=field_errors)
 
+
 # TODO: add dashboard ui for viewing confirmed registrations. and pending as well why not?
 @https_fn.on_request(
     secrets=[SENDGRID_API_KEY, TURNSTILE_SECRET_KEY],
@@ -49,7 +55,7 @@ def validate_registration_data(data: dict[str, Any]) -> SubmitPendingPayload:
         cors_methods=["POST"],
     ),
 )
-def submitPendingRegistration(req: https_fn.Request) -> https_fn.Response: # type: ignore[reportPrivateImportUsage]
+def submitPendingRegistration(req: https_fn.Request) -> https_fn.Response:  # type: ignore[reportPrivateImportUsage]
     try:
         data = require_post_json(req)
         if not isinstance(data, dict):
@@ -62,7 +68,7 @@ def submitPendingRegistration(req: https_fn.Request) -> https_fn.Response: # typ
             payload.turnstileToken,
             TURNSTILE_SECRET_KEY.value,
             remote_ip=get_client_ip(req),
-        )   
+        )
 
         db = firestore.client()
         sendgrid_key = SENDGRID_API_KEY.value
@@ -108,10 +114,10 @@ def submitPendingRegistration(req: https_fn.Request) -> https_fn.Response: # typ
             blob = storage.bucket().blob(resume_path)
             blob.upload_from_string(pdf_bytes, content_type="application/pdf")
 
-        reg_data["resumePath"] = resume_path 
+        reg_data["resumePath"] = resume_path
 
         # write pending registration to firestore and send confirmation email
-        
+
         now = datetime.now(timezone.utc)
         # firestore will automatically delete this document after the expiresAt timestamp
         pending_ref = db.collection("pendingRegistrations").document(pending_id)
@@ -132,7 +138,7 @@ def submitPendingRegistration(req: https_fn.Request) -> https_fn.Response: # typ
                     handle_code_in_app=True,
                 ),
             )
-            send_email( # TODO: make email template nicer and include more info if needed
+            send_email(  # TODO: make email template nicer and include more info if needed
                 sendgrid_key,
                 email,
                 "Confirm your email to finish registering for Hack_NCState 2027",

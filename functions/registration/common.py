@@ -13,16 +13,11 @@ APP_BASE_URL = StringParam(
     "LANDING_PAGE_URL",
     default="https://hackncstate.org",
     description="Base URL of the landing page, used for constructing links in emails and redirects.",
-) # http://localhost:4321 during testing
+)  # http://localhost:4321 during testing
 OPENS_AT = datetime.fromisoformat("2026-12-01T00:00:00-05:00")
 CLOSES_AT = datetime.fromisoformat("2027-02-01T00:00:00-05:00")
 MAX_RESUME_BYTES = 5 * 1024 * 1024
 PENDING_TTL_HOURS = 24
-
-GENERIC_SENT_MESSAGE = (
-    "Check your inbox for an email with your confirmation or registration link. "
-    "If you don't see it within a couple minutes, check your spam folder."
-)
 
 
 def is_already_registered(email: str) -> bool:
@@ -90,7 +85,7 @@ def json_response(body: dict, status: int = 200) -> https_fn.Response:  # type: 
     )
 
 
-def require_post_json(req: https_fn.Request) -> dict[str, Any]: # type: ignore[reportPrivateImportUsage]
+def require_post_json(req: https_fn.Request) -> dict[str, Any]:  # type: ignore[reportPrivateImportUsage]
     if req.method != "POST":
         raise ApiError(405, "Method not allowed.", code="method_not_allowed")
 
@@ -100,7 +95,7 @@ def require_post_json(req: https_fn.Request) -> dict[str, Any]: # type: ignore[r
     return data
 
 
-def verify_bearer_token(req: https_fn.Request) -> tuple[str, str]: # type: ignore[reportPrivateImportUsage]
+def verify_bearer_token(req: https_fn.Request) -> tuple[str, str]:  # type: ignore[reportPrivateImportUsage]
     """Verifies the Firebase ID token from Authorization: Bearer <token> and returns (uid, email)."""
 
     auth_header = req.headers.get("Authorization", "")
@@ -170,7 +165,7 @@ def delete_pending_resume_best_effort(pending_id: str, resume_path: str) -> None
         )
 
 
-def api_error_response(exc: Exception) -> https_fn.Response: # type: ignore[reportPrivateImportUsage]
+def api_error_response(exc: Exception) -> https_fn.Response:  # type: ignore[reportPrivateImportUsage]
     if isinstance(exc, ApiError):
         body: dict[str, Any] = {"message": exc.message}
         if exc.code:

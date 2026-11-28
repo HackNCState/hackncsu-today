@@ -1,0 +1,96 @@
+import html
+
+from firebase_functions import https_fn, options
+from firebase_admin import auth
+from functions.common import (
+    SENDGRID_API_KEY,
+    TURNSTILE_SECRET_KEY,
+    verify_turnstile,
+    send_email,
+    get_client_ip,
+)
+from registration.common import (
+    assert_registration_open,
+    require_post_json,
+    api_error_response,
+    is_already_registered,
+    APP_BASE_URL,
+    ApiError,
+    json_response,
+)
+from pydantic import ValidationError
+from registration.schemas import RequestEditLinkRequest
+
+GENERIC_EDIT_LINK_SENT_MESSAGE = (
+    "If a confirmed Hack_NCState 2027 registration matches that email, "
+    "we've sent a one-time sign-in link to edit your details."
+)
+
+
+@https_fn.on_request(
+    secrets=[SENDGRID_API_KEY, TURNSTILE_SECRET_KEY],
+    cors=options.CorsOptions(
+        cors_origins=[r"https://hackncstate\.org$", r"http://localhost:\d+$"],
+        cors_methods=["POST"],
+    ),
+)
+def requestEditLink(req: https_fn.Request) -> https_fn.Response:  # type: ignore[reportPrivateImportUsage]
+    try:
+        data = require_post_json(req)
+        assert_registration_open()
+
+        try:
+            payload = RequestEditLinkRequest.model_validate(data)
+        except ValidationError as exc:
+            field_errors: dict[str, str] = {}
+            for err in exc.errors():
+                loc = err.get("loc")
+                if loc:
+                    key = str(loc[0])
+                    field_errors.setdefault(key, err["msg"])
+            raise ApiError(
+                400,
+                exc.errors()[0]["msg"],
+                code="validation_error",
+                field_errors=field_errors or None,
+            ) from exc
+
+        verify_turnstile(
+            payload.turnstileToken,
+            TURNSTILE_SECRET_KEY.value,
+            remote_ip=get_client_ip(req),
+        )
+
+        email = str(payload.email).strip().lower()
+
+        if is_already_registered(email):
+            edit_link = auth.generate_sign_in_with_email_link(
+                email,
+                auth.ActionCodeSettings(
+                    url=f"{APP_BASE_URL}/register/edit",
+                    handle_code_in_app=True,
+                ),
+            )
+            try:
+                send_email(  # TODO: match styled HTML email template later
+                    SENDGRID_API_KEY.value,
+                    email,
+                    "Edit your Hack_NCState 2027 registration",
+                    (
+                        "<p>Hi there,</p>"
+                        "<p>Use the link below to sign in and review or update your "
+                        "Hack_NCState 2027 registration before registration closes:</p>"
+                        f'<p><a href="{html.escape(edit_link)}">Review &amp; Edit Registration</a></p>'
+                    ),
+                )
+            except Exception as exc:
+                raise ApiError(
+                    502,
+                    "We couldn't send your edit link right now. Please try again.",
+                    code="email_send_failed",
+                ) from exc
+
+        return json_response({"message": GENERIC_EDIT_LINK_SENT_MESSAGE})
+
+    except Exception as exc:
+        return api_error_response(exc)
