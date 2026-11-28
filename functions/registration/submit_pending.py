@@ -9,7 +9,8 @@ from registration.common import require_post_json, api_error_response
 from pydantic import ValidationError
 
 from common import (
-    SENDGRID_API_KEY,
+    TWILIO_API_SID,
+    TWILIO_API_SECRET,
     TURNSTILE_SECRET_KEY,
     get_client_ip,
     verify_turnstile,
@@ -49,7 +50,7 @@ def validate_registration_data(data: dict[str, Any]) -> SubmitPendingRequest:
 
 # TODO: add dashboard ui for viewing confirmed registrations. and pending as well why not?
 @https_fn.on_request(
-    secrets=[SENDGRID_API_KEY, TURNSTILE_SECRET_KEY],
+    secrets=[TWILIO_API_SECRET, TURNSTILE_SECRET_KEY],
     cors=options.CorsOptions(
         cors_origins=[r"https://hackncstate\.org$", r"http://localhost:\d+$"],
         cors_methods=["POST"],
@@ -71,7 +72,6 @@ def submitPendingRegistration(req: https_fn.Request) -> https_fn.Response:  # ty
         )
 
         db = firestore.client()
-        sendgrid_key = SENDGRID_API_KEY.value
         reg_data = payload.registration.model_dump()
         email = payload.registration.email
         safe_name = html.escape(payload.registration.firstName)
@@ -87,7 +87,8 @@ def submitPendingRegistration(req: https_fn.Request) -> https_fn.Response:  # ty
             )
 
             send_email(
-                sendgrid_key,
+                TWILIO_API_SID.value,
+                TWILIO_API_SECRET.value,
                 email,
                 "Edit your Hack_NCState 2027 registration",
                 (
@@ -139,7 +140,8 @@ def submitPendingRegistration(req: https_fn.Request) -> https_fn.Response:  # ty
                 ),
             )
             send_email(  # TODO: make email template nicer and include more info if needed
-                sendgrid_key,
+                TWILIO_API_SID.value,
+                TWILIO_API_SECRET.value,
                 email,
                 "Confirm your email to finish registering for Hack_NCState 2027",
                 (

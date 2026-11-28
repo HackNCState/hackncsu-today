@@ -3,7 +3,8 @@ import html
 from firebase_functions import https_fn, options
 from firebase_admin import auth
 from common import (
-    SENDGRID_API_KEY,
+    TWILIO_API_SID,
+    TWILIO_API_SECRET,
     TURNSTILE_SECRET_KEY,
     verify_turnstile,
     send_email,
@@ -28,7 +29,7 @@ GENERIC_EDIT_LINK_SENT_MESSAGE = (
 
 
 @https_fn.on_request(
-    secrets=[SENDGRID_API_KEY, TURNSTILE_SECRET_KEY],
+    secrets=[TWILIO_API_SECRET, TURNSTILE_SECRET_KEY],
     cors=options.CorsOptions(
         cors_origins=[r"https://hackncstate\.org$", r"http://localhost:\d+$"],
         cors_methods=["POST"],
@@ -73,7 +74,8 @@ def requestEditLink(req: https_fn.Request) -> https_fn.Response:  # type: ignore
             )
             try:
                 send_email(  # TODO: match styled HTML email template later
-                    SENDGRID_API_KEY.value,
+                    TWILIO_API_SID.value,
+                    TWILIO_API_SECRET.value,
                     email,
                     "Edit your Hack_NCState 2027 registration",
                     (

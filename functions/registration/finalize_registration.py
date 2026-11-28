@@ -9,7 +9,8 @@ from registration.common import require_post_json, api_error_response, verify_be
 from pydantic import ValidationError
 
 from common import (
-    SENDGRID_API_KEY,
+    TWILIO_API_SID,
+    TWILIO_API_SECRET,
     send_email,
     ApiError,
 )
@@ -22,7 +23,7 @@ from registration.schemas import FinalizeRegistrationRequest
 
 
 @https_fn.on_request(
-    secrets=[SENDGRID_API_KEY],
+    secrets=[TWILIO_API_SECRET],
     cors=options.CorsOptions(
         cors_origins=[r"https://hackncstate\.org$", r"http://localhost:\d+$"],
         cors_methods=["POST"],
@@ -182,7 +183,8 @@ def finalizeRegistration(req: https_fn.Request) -> https_fn.Response:  # type: i
             edit_url = f"{APP_BASE_URL}/register/edit"
             try:
                 send_email(  # TODO: format/style HTML template later
-                    SENDGRID_API_KEY.value,
+                    TWILIO_API_SID.value,
+                    TWILIO_API_SECRET.value,
                     token_email,
                     "You're Registered for Hack_NCState 2027!",
                     (

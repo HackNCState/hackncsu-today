@@ -21,9 +21,9 @@ OPENS_AT = StringParam(
 ) # 2026-11-28 during testing
 CLOSES_AT = StringParam(
     "CLOSES_AT",
-    default="2027-02-01T00:00:00-05:00",
+    default="2027-02-06T00:00:00-05:00",
     description="The datetime when registration closes.",
-)
+) # TODO: if we are doing on the spot registration, we might need to adjust this date accordingly
 MAX_RESUME_BYTES = 5 * 1024 * 1024
 PENDING_TTL_HOURS = 24
 

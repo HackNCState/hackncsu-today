@@ -1,3 +1,2 @@
 firebase-functions==0.6.0
 pydantic[email]==2.13.5
-sendgrid==6.12.5

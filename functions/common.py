@@ -1,18 +1,23 @@
-from firebase_functions.params import SecretParam
+from firebase_functions.params import SecretParam, StringParam
 import logging
 import requests
 from firebase_functions import https_fn
-from sendgrid import SendGridAPIClient
-from sendgrid.helpers.mail import Mail, Email, TrackingSettings, ClickTracking
 
 FROM_EMAIL = "noreply@hackncstate.org"
 FROM_NAME = "Hack_NCState"
 REPLY_TO_EMAIL = "hackncstate@ncsu.edu"
 
-SENDGRID_API_KEY = SecretParam("SENDGRID_API_KEY") 
-TURNSTILE_SECRET_KEY = SecretParam("TURNSTILE_SECRET_KEY") # for Cloudflare Turnstile verification during registration
+TWILIO_API_SID = StringParam(
+    "TWILIO_API_SID", description="SID for Twilio Email service."
+)
+TWILIO_API_SECRET = SecretParam("TWILIO_API_SECRET")
+TURNSTILE_SECRET_KEY = SecretParam(
+    "TURNSTILE_SECRET_KEY"
+)  # for Cloudflare Turnstile verification during registration
 
 TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify"
+TWILIO_EMAIL_URL = "https://comms.twilio.com/v1/Emails"
+
 
 class ApiError(Exception):
     def __init__(
@@ -29,41 +34,58 @@ class ApiError(Exception):
         self.field_errors = field_errors
 
 
-def send_email(key: str, to: str, subject: str, html_content: str) -> None:
-    if not key:
-        raise RuntimeError("SENDGRID_API_KEY is not configured.")
+def send_email(
+    api_sid: str,
+    api_secret: str,
+    to: str,
+    subject: str,
+    html_content: str,
+) -> None:
+    if not api_sid or not api_secret:
+        raise RuntimeError("TWILIO_API_SID and TWILIO_API_SECRET are not configured.")
 
-    message = Mail(
-        from_email=Email(FROM_EMAIL, FROM_NAME),
-        to_emails=to,
-        subject=subject,
-        html_content=html_content,
-    )
-    message.reply_to = Email(REPLY_TO_EMAIL, FROM_NAME)
-
-    # disable click tracking so SendGrid doesn't rewrite Firebase magic-link URLs
-    message.tracking_settings = TrackingSettings(
-        click_tracking=ClickTracking(enable=False, enable_text=False)
-    )
+    payload = {
+        "from": {
+            "address": FROM_EMAIL,
+            "name": FROM_NAME,
+        },
+        "to": [
+            {
+                "address": to,
+            }
+        ],
+        "content": {
+            "subject": subject,
+            "html": html_content,
+        },
+        "headers": {
+            "Reply-To": f"{FROM_NAME} <{REPLY_TO_EMAIL}>",
+        },
+    }
 
     try:
-        sg = SendGridAPIClient(key)
-        response = sg.send(message)
-    except Exception as exc:
-        logging.exception("SendGrid request failed for %s", to)
-        raise RuntimeError("Failed to send email via SendGrid.") from exc
+        response = requests.post(
+            TWILIO_EMAIL_URL,
+            json=payload,
+            auth=(api_sid, api_secret),
+            timeout=10,
+        )
+    except requests.RequestException as exc:
+        logging.exception("Twilio Email request failed for %s", to)
+        raise RuntimeError("Failed to send email via Twilio Email.") from exc
 
+    # POST /v1/Emails processes asynchronously and returns 202 Accepted on success
     if response.status_code >= 300:
         logging.error(
-            "SendGrid returned status %s for %s: %s",
+            "Twilio Email returned status %s for %s: %s",
             response.status_code,
             to,
-            response.body,
+            response.text,
         )
-        raise RuntimeError(f"SendGrid returned status {response.status_code}.")
+        raise RuntimeError(f"Twilio Email returned status {response.status_code}.")
 
 
-def get_client_ip(req: https_fn.Request) -> str | None: # type: ignore[reportPrivateImportUsage]
+def get_client_ip(req: https_fn.Request) -> str | None:  # type: ignore[reportPrivateImportUsage]
     forwarded_for = req.headers.get("X-Forwarded-For", "")
     if forwarded_for:
         return forwarded_for.split(",")[0].strip() or None

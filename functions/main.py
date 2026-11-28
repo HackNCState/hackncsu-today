@@ -14,11 +14,11 @@ set_global_options(max_instances=10)
 
 initialize_app()
 
-from auth.provision_user import *
-from firestore.users import *
-from firestore.teams import *
-from firestore.schedule import *
-from firestore.event import *
+# from auth.provision_user import *
+# from firestore.users import *
+# from firestore.teams import *
+# from firestore.schedule import *
+# from firestore.event import *
 from registration.submit_pending import *
 from registration.finalize_registration import *
 from registration.request_edit import *
