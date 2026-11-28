@@ -14,21 +14,27 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      // Only the authenticated user can read or write their own data.
-      allow read, write: if request.auth.uid == userId;
+      allow read: if request.auth.uid == userId;
     }
 
-    match /teams/{teamId} {
-      // Team members can read the entire team document.
-      allow read: if request.auth.uid in resource.data.memberIds;
+    // TODO: -- legacy rules below (could be edited later) --
 
-      // Prevent members from creating or deleting teams (only organizers can do that via the global rule)
-      allow create, delete: if false; 
-    }
+    // match /users/{userId} {
+    //   // Only the authenticated user can read or write their own data.
+    //   allow read, write: if request.auth.uid == userId;
+    // }
 
-    match /event/{eventId} {
-      // Anyone can read event data.
-      allow read: if true;
-    }
+    // match /teams/{teamId} {
+    //   // Team members can read the entire team document.
+    //   allow read: if request.auth.uid in resource.data.memberIds;
+
+    //   // Prevent members from creating or deleting teams (only organizers can do that via the global rule)
+    //   allow create, delete: if false; 
+    // }
+
+    // match /event/{eventId} {
+    //   // Anyone can read event data.
+    //   allow read: if true;
+    // }
   }
 }

@@ -1,0 +1,121 @@
+from firebase_functions.params import SecretParam
+from datetime import datetime
+import logging
+import requests
+from firebase_functions import https_fn
+from sendgrid import SendGridAPIClient
+from sendgrid.helpers.mail import Mail, Email, TrackingSettings, ClickTracking
+
+FROM_EMAIL = "noreply@hackncstate.org"
+FROM_NAME = "Hack_NCState"
+REPLY_TO_EMAIL = "hackncstate@ncsu.edu"
+
+SENDGRID_API_KEY = SecretParam("SENDGRID_API_KEY") 
+TURNSTILE_SECRET_KEY = SecretParam("TURNSTILE_SECRET_KEY") # for Cloudflare Turnstile verification during registration
+
+TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify"
+
+class ApiError(Exception):
+    def __init__(
+        self,
+        status: int,
+        message: str,
+        code: str | None = None,
+        field_errors: dict[str, str] | None = None,
+    ):
+        super().__init__(message)
+        self.status = status
+        self.message = message
+        self.code = code
+        self.field_errors = field_errors
+
+
+def send_email(key: str, to: str, subject: str, html_content: str) -> None:
+    if not key:
+        raise RuntimeError("SENDGRID_API_KEY is not configured.")
+
+    message = Mail(
+        from_email=Email(FROM_EMAIL, FROM_NAME),
+        to_emails=to,
+        subject=subject,
+        html_content=html_content,
+    )
+    message.reply_to = Email(REPLY_TO_EMAIL, FROM_NAME)
+
+    # disable click tracking so SendGrid doesn't rewrite Firebase magic-link URLs
+    message.tracking_settings = TrackingSettings(
+        click_tracking=ClickTracking(enable=False, enable_text=False)
+    )
+
+    try:
+        sg = SendGridAPIClient(key)
+        response = sg.send(message)
+    except Exception as exc:
+        logging.exception("SendGrid request failed for %s", to)
+        raise RuntimeError("Failed to send email via SendGrid.") from exc
+
+    if response.status_code >= 300:
+        logging.error(
+            "SendGrid returned status %s for %s: %s",
+            response.status_code,
+            to,
+            response.body,
+        )
+        raise RuntimeError(f"SendGrid returned status {response.status_code}.")
+
+
+def get_client_ip(req: https_fn.Request) -> str | None: # type: ignore[reportPrivateImportUsage]
+    forwarded_for = req.headers.get("X-Forwarded-For", "")
+    if forwarded_for:
+        return forwarded_for.split(",")[0].strip() or None
+    return req.remote_addr
+
+
+def verify_turnstile(
+    token: str | None,
+    secret_key: str,
+    remote_ip: str | None = None,
+) -> None:
+    if not token or not token.strip():
+        raise ApiError(
+            400,
+            "Please complete the human verification check.",
+            code="missing_turnstile_token",
+        )
+
+    if not secret_key:
+        raise ApiError(
+            500,
+            "Verification service is misconfigured.",
+            code="turnstile_not_configured",
+        )
+
+    form_data: dict[str, str] = {
+        "secret": secret_key,
+        "response": token.strip(),
+    }
+    if remote_ip:
+        form_data["remoteip"] = remote_ip
+
+    try:
+        resp = requests.post(TURNSTILE_VERIFY_URL, data=form_data, timeout=5)
+        resp.raise_for_status()
+        result = resp.json()
+    except requests.RequestException as exc:
+        logging.warning("Turnstile siteverify request failed: %s", exc)
+        raise ApiError(
+            502,
+            "Unable to verify human check right now. Please try again.",
+            code="turnstile_unreachable",
+        ) from exc
+
+    if not isinstance(result, dict) or result.get("success") is not True:
+        logging.info(
+            "Turnstile verification rejected: %s",
+            result.get("error-codes") if isinstance(result, dict) else result,
+        )
+        raise ApiError(
+            400,
+            "Human verification failed or expired. Please try again.",
+            code="turnstile_failed",
+        )
