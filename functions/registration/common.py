@@ -150,7 +150,7 @@ def serialize_registration_record(uid: str, raw: dict[str, Any]) -> dict[str, An
         "updatedAt": to_iso_string(raw.get("updatedAt"), now_iso),
     }
 
-
+# they will be deleted automatically in 24h but we can expedite that
 def delete_pending_resume_best_effort(pending_id: str, resume_path: str) -> None:
     expected_path = f"pending-resumes/{pending_id}/resume.pdf"
     if resume_path != expected_path:
@@ -163,6 +163,16 @@ def delete_pending_resume_best_effort(pending_id: str, resume_path: str) -> None
         logging.warning(
             "Failed to delete pending resume %s", expected_path, exc_info=True
         )
+
+
+def delete_user_resume_best_effort(uid: str) -> None:
+    path = f"resumes/{uid}/resume.pdf"
+    try:
+        blob = storage.bucket().blob(path)
+        if blob.exists():
+            blob.delete()
+    except Exception:
+        logging.warning("Failed to delete user resume %s", path, exc_info=True)
 
 
 def api_error_response(exc: Exception) -> https_fn.Response:  # type: ignore[reportPrivateImportUsage]

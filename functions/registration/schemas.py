@@ -62,7 +62,6 @@ HeardAboutOption = Literal[
     "Other",
 ]
 
-
 class RegistrationSubmission(BaseModel):
     firstName: str = Field(min_length=1, max_length=100)
     lastName: str = Field(min_length=1, max_length=100)
@@ -132,6 +131,24 @@ class RegistrationSubmission(BaseModel):
             raise ValueError("Please specify how you heard about Hack_NCState 2027.")
         return self
 
+LOCKED_REGISTRATION_FIELDS = frozenset(
+    {
+        "firstName",
+        "lastName",
+        "age",
+        "email",
+        "school",
+        "schoolOther",
+        "tshirtSize",
+        "mlhCodeOfConduct",
+        "mlhTermsAndPrivacy",
+        "accuracyConfirmed",
+    }
+)
+
+EDITABLE_REGISTRATION_FIELDS = (
+    frozenset(RegistrationSubmission.model_fields) - LOCKED_REGISTRATION_FIELDS
+)
 
 class SubmitPendingRequest(BaseModel):
     turnstileToken: str = Field(min_length=1)
