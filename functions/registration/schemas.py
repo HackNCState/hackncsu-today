@@ -139,3 +139,15 @@ class SubmitPendingPayload(BaseModel):
     turnstileToken: str = Field(min_length=1)
     registration: RegistrationSubmission
     resumePdfBase64: str | None = None
+
+
+class FinalizeRegistrationRequest(BaseModel):
+    pendingId: str
+
+    @field_validator("pendingId")
+    @classmethod
+    def validate_pending_id(cls, v: str) -> str:
+        cleaned = v.strip()
+        if not cleaned:
+            raise ValueError("Missing registration reference.")
+        return cleaned

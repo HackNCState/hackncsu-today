@@ -3,16 +3,29 @@ import html
 import uuid
 
 from firebase_functions import https_fn, options
-from firebase_functions.params import SecretParam
 from firebase_admin import firestore, auth, storage
 from typing import Any
-
+from registration.common import require_post_json, api_error_response
 from pydantic import ValidationError
 
-from functions.common import SENDGRID_API_KEY, TURNSTILE_SECRET_KEY, get_client_ip, verify_turnstile, send_email, ApiError
-from registration.common import assert_registration_open, json_response, is_already_registered, APP_BASE_URL, GENERIC_SENT_MESSAGE, decode_resume_pdf, PENDING_TTL_HOURS
+from functions.common import (
+    SENDGRID_API_KEY,
+    TURNSTILE_SECRET_KEY,
+    get_client_ip,
+    verify_turnstile,
+    send_email,
+    ApiError,
+)
+from registration.common import (
+    assert_registration_open,
+    json_response,
+    is_already_registered,
+    APP_BASE_URL,
+    GENERIC_SENT_MESSAGE,
+    decode_resume_pdf,
+    PENDING_TTL_HOURS,
+)
 from schemas import SubmitPendingPayload
-
 
 def validate_registration_data(data: dict[str, Any]) -> SubmitPendingPayload:
     try:
@@ -37,13 +50,8 @@ def validate_registration_data(data: dict[str, Any]) -> SubmitPendingPayload:
     ),
 )
 def submitPendingRegistration(req: https_fn.Request) -> https_fn.Response: # type: ignore[reportPrivateImportUsage]
-    if req.method != "POST":
-        return json_response(
-            {"message": "Method not allowed.", "code": "method_not_allowed"}, status=405
-        )
-
     try:
-        data = req.get_json(silent=True)
+        data = require_post_json(req)
         if not isinstance(data, dict):
             raise ApiError(400, "Invalid JSON request body.", code="invalid_json")
 
@@ -150,25 +158,8 @@ def submitPendingRegistration(req: https_fn.Request) -> https_fn.Response: # typ
             {"status": "pending_email_sent", "message": GENERIC_SENT_MESSAGE}
         )
 
-    except ApiError as err:
-        body: dict[str, Any] = {"message": err.message}
-
-        if err.code:
-            body["code"] = err.code
-        if err.field_errors:
-            body["fieldErrors"] = err.field_errors
-
-        return json_response(body, status=err.status)
     except Exception as exc:
-        return json_response({"message": str(exc)}, status=500)
-
-
-@https_fn.on_call(secrets=[SENDGRID_API_KEY])
-def confirm_registration(request: https_fn.CallableRequest) -> dict[str, Any]:
-    sendgrid_key = SENDGRID_API_KEY.value
-
-    pass
-
+        return api_error_response(exc)
 
 @https_fn.on_call(secrets=[SENDGRID_API_KEY, TURNSTILE_SECRET_KEY])
 def request_edit_link(request: https_fn.CallableRequest) -> dict[str, Any]:
