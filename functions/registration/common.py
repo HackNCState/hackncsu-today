@@ -18,7 +18,7 @@ OPENS_AT = StringParam(
     "OPENS_AT",
     default="2026-12-01T00:00:00-05:00",
     description="The datetime when registration opens.",
-)
+) # 2026-11-28 during testing
 CLOSES_AT = StringParam(
     "CLOSES_AT",
     default="2027-02-01T00:00:00-05:00",
