@@ -5,7 +5,13 @@ import logging
 from firebase_functions import https_fn, options
 from firebase_admin import firestore, auth, storage
 from typing import Any
-from registration.common import require_post_json, api_error_response, verify_bearer_token, delete_pending_resume_best_effort, serialize_registration_record
+from registration.common import (
+    require_post_json,
+    api_error_response,
+    verify_bearer_token,
+    delete_pending_resume_best_effort,
+    serialize_registration_record,
+)
 from pydantic import ValidationError
 
 from common import (
@@ -145,9 +151,9 @@ def finalizeRegistration(req: https_fn.Request) -> https_fn.Response:  # type: i
             "updatedAt": now_iso,
         }
 
-        @firestore.transactional # type: ignore[reportAttributeAccessIssue]
+        @firestore.transactional  # type: ignore[reportAttributeAccessIssue]
         def finalize_tx(
-            transaction: firestore.Transaction, # type: ignore[reportPrivateImportUsage]
+            transaction: firestore.Transaction,  # type: ignore[reportPrivateImportUsage]
         ) -> tuple[str, dict[str, Any]]:
             # Firestore requires all reads before any writes
             tx_user_snap = user_ref.get(transaction=transaction)
@@ -190,13 +196,16 @@ def finalizeRegistration(req: https_fn.Request) -> https_fn.Response:  # type: i
                     (
                         f"<p>Hi {safe_name},</p>"
                         "<p>Your registration for <strong>Hack_NCState 2027</strong> "
-                        "(February 6–7, 2027) is confirmed!</p>"
-                        "<p>We'll send a follow-up RSVP email 1–2 weeks before the event to "
+                        "(February 6–7, 2027) is confirmed! "
+                        "We'll send a follow-up email a few weeks before the event to "
                         "confirm your attendance.</p>"
-                        f"<p>Need to update your details before registration closes? "
-                        f'<a href="{html.escape(edit_url)}">Edit your registration</a></p>'
-                        "<p>Questions? Reply to this email or contact "
+                        f"<p>In the meantime, if you need to update any details (dietary restrictions, etc.), feel free to "
+                        f'<a clicktracking=off href="{html.escape(edit_url)}">edit your registration</a> at any time up until the event. '
+                        "Please note that some details cannot be changed.</p>"
+                        "<p>If you have any questions or need to have a restricted field changed, please contact us at "
                         '<a href="mailto:hackncstate@ncsu.edu">hackncstate@ncsu.edu</a>.</p>'
+                        "<p>We look forward to seeing you at Hack_NCState 2027!</p>"
+                        "<p>Hack_NCState Planning Committee</p>"
                     ),
                 )
             except Exception:

@@ -4,8 +4,7 @@ from firebase_functions import https_fn
 import logging
 
 FROM_EMAIL = "noreply@hackncstate.org"
-FROM_NAME = "Hack_NCState"
-REPLY_TO_EMAIL = "hackncstate@ncsu.edu"
+FROM_NAME = "Hack_NCState Planning Committee"
 
 TWILIO_API_SID = StringParam(
     "TWILIO_API_SID", description="SID for Twilio Email service."

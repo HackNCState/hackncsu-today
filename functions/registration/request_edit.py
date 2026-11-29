@@ -23,8 +23,8 @@ from pydantic import ValidationError
 from registration.schemas import RequestEditLinkRequest
 
 GENERIC_EDIT_LINK_SENT_MESSAGE = (
-    "If a confirmed Hack_NCState 2027 registration matches that email, "
-    "we've sent a one-time sign-in link to edit your details."
+    "If a confirmed registration matches that email, "
+    "we've sent a one-time sign-in link to edit your details. "
 )
 
 
@@ -80,9 +80,10 @@ def requestEditLink(req: https_fn.Request) -> https_fn.Response:  # type: ignore
                     "Edit your Hack_NCState 2027 registration",
                     (
                         "<p>Hi there,</p>"
-                        "<p>Use the link below to sign in and review or update your "
-                        "Hack_NCState 2027 registration before registration closes:</p>"
-                        f'<p><a href="{html.escape(edit_link)}">Review &amp; Edit Registration</a></p>'
+                        "<p>We received a request to edit your Hack_NCState 2027 registration. "
+                        f'Use <a clicktracking=off href="{html.escape(edit_link)}">this link</a> to sign in and review or update your information.</p>'
+                        "<p>If you did not request this link, you can safely ignore this email.</p>"
+                        "<p>Hack_NCState Planning Committee</p>"
                     ),
                 )
             except Exception as exc:

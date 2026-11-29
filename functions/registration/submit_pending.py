@@ -29,8 +29,8 @@ from registration.common import (
 from registration.schemas import SubmitPendingRequest
 
 GENERIC_SENT_MESSAGE = (
-    "Check your inbox for an email with your confirmation or registration link. "
-    "If you don't see it within a couple minutes, check your spam folder."
+    "We sent an email with your registration link. "
+    "Please check your inbox and follow the instructions to complete your registration."
 )
 
 
@@ -87,16 +87,17 @@ def submitPendingRegistration(req: https_fn.Request) -> https_fn.Response:  # ty
                 ),
             )
 
-            send_email(
+            send_email(  # TODO: match styled HTML email template later
                 TWILIO_API_SID.value,
                 TWILIO_API_SECRET.value,
                 email,
                 "Edit your Hack_NCState 2027 registration",
                 (
-                    f"<p>Hi {safe_name},</p>"
-                    "<p>We received a registration request for this email, which is already "
-                    "registered for Hack_NCState 2027.</p>"
-                    f'<p><a href="{html.escape(edit_link)}">Click here to review or edit your registration</a></p>'
+                    "<p>Hi there,</p>"
+                    "<p>We received a registration request for this email, which is already registered for Hack_NCState 2027. "
+                    f'Use <a clicktracking=off href="{html.escape(edit_link)}">this link</a> to sign in and review or update your information.</p>'
+                    "<p>If you did not request this link, you can safely ignore this email.</p>"
+                    "<p>Hack_NCState Planning Committee</p>"
                 ),
             )
 
@@ -140,16 +141,17 @@ def submitPendingRegistration(req: https_fn.Request) -> https_fn.Response:  # ty
                     handle_code_in_app=True,
                 ),
             )
-            send_email(  # TODO: make email template nicer and include more info if needed
+            send_email(
                 TWILIO_API_SID.value,
                 TWILIO_API_SECRET.value,
                 email,
-                "Confirm your email to finish registering for Hack_NCState 2027",
+                "Confirm Hack_NCState 2027 Registration",
                 (
                     f"<p>Hi {safe_name},</p>"
-                    "<p>Click the link below to confirm your email and complete your "
-                    "Hack_NCState 2027 registration:</p>"
-                    f'<p><a href="{html.escape(confirm_link)}">Confirm Email &amp; Finish Registering</a></p>'
+                    "<p>We're so excited to have you join us at Hack_NCState 2027!</p>"
+                    f'<p>Please use <a clicktracking=off href="{html.escape(confirm_link)}">this link</a> to confirm your email and complete your registration. This link will expire in 6 hours.</p>'
+                    "<p>If you did not request this registration, you can safely ignore this email.</p>"
+                    "<p>Hack_NCState Planning Committee</p>"
                 ),
             )
         except Exception as exc:
