@@ -1,7 +1,7 @@
 from firebase_functions.params import SecretParam, StringParam
-import logging
 import requests
 from firebase_functions import https_fn
+import logging
 
 FROM_EMAIL = "noreply@hackncstate.org"
 FROM_NAME = "Hack_NCState"
@@ -58,16 +58,13 @@ def send_email(
             "subject": subject,
             "html": html_content,
         },
-        "headers": {
-            "Reply-To": f"{FROM_NAME} <{REPLY_TO_EMAIL}>",
-        },
     }
 
     try:
         response = requests.post(
             TWILIO_EMAIL_URL,
             json=payload,
-            auth=(api_sid, api_secret),
+            auth=(api_sid.strip(), api_secret.strip()),
             timeout=10,
         )
     except requests.RequestException as exc:
@@ -112,7 +109,7 @@ def verify_turnstile(
         )
 
     form_data: dict[str, str] = {
-        "secret": secret_key,
+        "secret": secret_key.strip(),
         "response": token.strip(),
     }
     if remote_ip:

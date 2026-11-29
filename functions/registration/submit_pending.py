@@ -1,5 +1,6 @@
 from datetime import datetime, timezone, timedelta
 import html
+import logging
 import uuid
 
 from firebase_functions import https_fn, options
@@ -81,7 +82,7 @@ def submitPendingRegistration(req: https_fn.Request) -> https_fn.Response:  # ty
             edit_link = auth.generate_sign_in_with_email_link(
                 email,
                 auth.ActionCodeSettings(
-                    url=f"{APP_BASE_URL}/register/edit",
+                    url=f"{APP_BASE_URL.value}/register/edit",
                     handle_code_in_app=True,
                 ),
             )
@@ -135,7 +136,7 @@ def submitPendingRegistration(req: https_fn.Request) -> https_fn.Response:  # ty
             confirm_link = auth.generate_sign_in_with_email_link(
                 email,
                 auth.ActionCodeSettings(
-                    url=f"{APP_BASE_URL}/register/confirm?pendingId={pending_id}",
+                    url=f"{APP_BASE_URL.value}/register/confirm?pendingId={pending_id}",
                     handle_code_in_app=True,
                 ),
             )
@@ -152,6 +153,7 @@ def submitPendingRegistration(req: https_fn.Request) -> https_fn.Response:  # ty
                 ),
             )
         except Exception as exc:
+            logging.exception("Failed in confirmation link / email send: %s", exc)
             # Clean up pending doc/file if link generation or SendGrid fails
             pending_ref.delete()
             if blob is not None:

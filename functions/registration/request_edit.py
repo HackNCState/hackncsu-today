@@ -68,7 +68,7 @@ def requestEditLink(req: https_fn.Request) -> https_fn.Response:  # type: ignore
             edit_link = auth.generate_sign_in_with_email_link(
                 email,
                 auth.ActionCodeSettings(
-                    url=f"{APP_BASE_URL}/register/edit",
+                    url=f"{APP_BASE_URL.value}/register/edit",
                     handle_code_in_app=True,
                 ),
             )

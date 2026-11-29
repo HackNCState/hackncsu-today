@@ -180,7 +180,7 @@ def finalizeRegistration(req: https_fn.Request) -> https_fn.Response:  # type: i
 
         if final_status == "registered":
             safe_name = html.escape(str(reg_data.get("firstName", "there")))
-            edit_url = f"{APP_BASE_URL}/register/edit"
+            edit_url = f"{APP_BASE_URL.value}/register/edit"
             try:
                 send_email(  # TODO: format/style HTML template later
                     TWILIO_API_SID.value,
