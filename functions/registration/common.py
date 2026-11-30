@@ -92,6 +92,10 @@ def json_response(body: dict, status: int = 200) -> https_fn.Response:  # type: 
         json.dumps(body),
         status=status,
         content_type="application/json",
+        headers={
+            "Cache-Control": "private, no-store, max-age=0, must-revalidate",
+            "Vary": "Origin, Authorization",
+        },
     )
 
 
@@ -134,7 +138,7 @@ def verify_bearer_token(req: https_fn.Request) -> tuple[str, str]:  # type: igno
         raise ApiError(401, "Missing authorization token.", code="unauthorized")
 
     try:
-        decoded = auth.verify_id_token(id_token)
+        decoded = auth.verify_id_token(id_token, clock_skew_seconds=5)
     except Exception as exc:
         raise ApiError(
             401,

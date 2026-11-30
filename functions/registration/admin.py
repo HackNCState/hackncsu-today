@@ -22,7 +22,11 @@ from registration.common import (
 from firebase_admin import firestore
 from typing import Any
 
-from registration.schemas import AdminDeleteRegistrationRequest, AdminUpdateRegistrationRequest, RegistrationSubmission
+from registration.schemas import (
+    AdminDeleteRegistrationRequest,
+    AdminUpdateRegistrationRequest,
+    RegistrationSubmission,
+)
 from registration.submit_pending import validate_registration_data
 
 
@@ -221,8 +225,8 @@ def adminGetResume(req: https_fn.Request) -> https_fn.Response:  # type: ignore[
             status=200,
             content_type="application/pdf",
             headers={
-                "Content-Disposition": f'inline; filename="{filename}"',
-                "Cache-Control": "no-store",
+                "Cache-Control": "private, no-store, no-cache, max-age=0, must-revalidate",
+                "Vary": "Origin, Authorization",
             },
         )
 
