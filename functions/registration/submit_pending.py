@@ -5,9 +5,9 @@ import uuid
 
 from firebase_functions import https_fn, options
 from firebase_admin import firestore, auth, storage
-from typing import Any
 from registration.common import require_post_json, api_error_response
 from pydantic import ValidationError
+from typing import Any
 
 from common import (
     TWILIO_API_SID,

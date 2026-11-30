@@ -6,6 +6,10 @@ import logging
 FROM_EMAIL = "noreply@hackncstate.org"
 FROM_NAME = "Hack_NCState Planning Committee"
 
+ORGANIZER_EMAILS = StringParam(
+    "ORGANIZER_EMAILS", description="Comma-separated list of organizer email addresses.",
+    default="kkozturk@ncsu.edu,edperez@ncsu.edu,prajago5@ncsu.edu,etarlto@ncsu.edu",
+)
 TWILIO_API_SID = StringParam(
     "TWILIO_API_SID", description="SID for Twilio Email service."
 )
@@ -136,3 +140,9 @@ def verify_turnstile(
             "Human verification failed or expired. Please try again.",
             code="turnstile_failed",
         )
+
+def is_organizer(email: str) -> bool:
+    organizer_emails = {
+        e.strip().lower() for e in ORGANIZER_EMAILS.value.split(",") if e.strip()
+    }
+    return email.strip().lower() in organizer_emails

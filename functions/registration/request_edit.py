@@ -9,6 +9,7 @@ from common import (
     verify_turnstile,
     send_email,
     get_client_ip,
+    is_organizer,
 )
 from registration.common import (
     assert_registration_open,
@@ -38,7 +39,6 @@ GENERIC_EDIT_LINK_SENT_MESSAGE = (
 def requestEditLink(req: https_fn.Request) -> https_fn.Response:  # type: ignore[reportPrivateImportUsage]
     try:
         data = require_post_json(req)
-        assert_registration_open()
 
         try:
             payload = RequestEditLinkRequest.model_validate(data)
@@ -56,15 +56,17 @@ def requestEditLink(req: https_fn.Request) -> https_fn.Response:  # type: ignore
                 field_errors=field_errors or None,
             ) from exc
 
+        email = str(payload.email).strip().lower()
+        if not is_organizer(email):
+            assert_registration_open()
+
         verify_turnstile(
             payload.turnstileToken,
             TURNSTILE_SECRET_KEY.value,
             remote_ip=get_client_ip(req),
         )
 
-        email = str(payload.email).strip().lower()
-
-        if is_already_registered(email):
+        if is_already_registered(email) or is_organizer(email):
             edit_link = auth.generate_sign_in_with_email_link(
                 email,
                 auth.ActionCodeSettings(
@@ -73,7 +75,7 @@ def requestEditLink(req: https_fn.Request) -> https_fn.Response:  # type: ignore
                 ),
             )
             try:
-                send_email(  # TODO: match styled HTML email template later
+                send_email(
                     TWILIO_API_SID.value,
                     TWILIO_API_SECRET.value,
                     email,

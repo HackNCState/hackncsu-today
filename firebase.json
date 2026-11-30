@@ -84,6 +84,34 @@
         }
       },
       {
+        "source": "/api/adminGetResume",
+        "function": {
+          "functionId": "adminGetResume",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/api/adminUpdateRegistration",
+        "function": {
+          "functionId": "adminUpdateRegistration",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/api/adminListRegistrations",
+        "function": {
+          "functionId": "adminListRegistrations",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/api/adminDeleteRegistration",
+        "function": {
+          "functionId": "adminDeleteRegistration",
+          "region": "us-central1"
+        }
+      },
+      {
         "source": "**",
         "destination": "/index.html"
       }

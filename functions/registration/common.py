@@ -7,7 +7,9 @@ from typing import Any
 from firebase_functions import https_fn
 from firebase_admin import firestore, auth, storage
 from firebase_functions.params import StringParam
-from common import ApiError
+from pydantic import ValidationError
+from common import ORGANIZER_EMAILS, ApiError
+from registration.schemas import SubmitPendingRequest
 
 APP_BASE_URL = StringParam(
     "LANDING_PAGE_URL",
@@ -102,6 +104,21 @@ def require_post_json(req: https_fn.Request) -> dict[str, Any]:  # type: ignore[
         raise ApiError(400, "Invalid JSON request body.", code="invalid_json")
     return data
 
+def verify_organizer(req: https_fn.Request) -> tuple[str, str]:  # type: ignore[reportPrivateImportUsage]
+    uid, email = verify_bearer_token(req)
+    organizer_emails = {
+        e.strip().lower() for e in ORGANIZER_EMAILS.value.split(",") if e.strip()
+    }
+
+    if email not in organizer_emails:
+        raise ApiError(
+            403,
+            "You are not authorized to perform this action.",
+            code="forbidden",
+        )
+
+    return uid, email
+
 
 def verify_bearer_token(req: https_fn.Request) -> tuple[str, str]:  # type: ignore[reportPrivateImportUsage]
     """Verifies the Firebase ID token from Authorization: Bearer <token> and returns (uid, email)."""
@@ -132,6 +149,13 @@ def verify_bearer_token(req: https_fn.Request) -> tuple[str, str]:  # type: igno
             401,
             "Unable to verify your email identity from this session.",
             code="unauthorized",
+        )
+
+    if decoded.get("email_verified") is not True:
+        raise ApiError(
+            401,
+            "Please verify your email address before continuing.",
+            code="email_not_verified",
         )
 
     return uid, email

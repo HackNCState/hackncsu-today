@@ -187,3 +187,30 @@ class RequestEditLinkRequest(BaseModel):
         if not cleaned:
             raise ValueError("Please complete the verification check.")
         return cleaned
+
+
+class AdminUpdateRegistrationRequest(BaseModel):
+    targetUid: str
+    status: Literal["registered", "checked_in"] | None = None
+    registration: dict[str, Any]
+    resumePdfBase64: str | None = Field(default=None, max_length=7_000_000)
+
+    @field_validator("targetUid")
+    @classmethod
+    def validate_target_uid(cls, v: str) -> str:
+        cleaned = v.strip()
+        if not cleaned:
+            raise ValueError("Missing target user ID.")
+        return cleaned
+
+
+class AdminDeleteRegistrationRequest(BaseModel):
+    targetUid: str
+
+    @field_validator("targetUid")
+    @classmethod
+    def validate_target_uid(cls, v: str) -> str:
+        cleaned = v.strip()
+        if not cleaned or "/" in cleaned or ".." in cleaned:
+            raise ValueError("Invalid target user ID.")
+        return cleaned
